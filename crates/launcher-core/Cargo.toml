@@ -1,0 +1,38 @@
+[package]
+name = "launcher-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Core Minecraft modpack, authentication and launch logic for Cyan Studios Launcher"
+
+[lints]
+workspace = true
+
+[dependencies]
+lighty-launcher = { version = "=26.5.12", features = ["fabric", "events", "tracing"] }
+# lighty-event 26.11 añadió campos que lighty-launch 26.5.12 no inicializa; fijamos la versión compatible.
+lighty-event = "=26.5.12"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "fs", "io-util", "process"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream", "json"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tracing = "0.1"
+sha1 = "0.10"
+sha2 = "0.10"
+hex = "0.4"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+futures-util = "0.3"
+url = "2"
+# Sin backends explícitos, keyring 3 usa un almacén en memoria que no persiste nada.
+keyring = { version = "3", features = ["windows-native", "sync-secret-service", "crypto-rust"] }
+secrecy = "0.10"
+directories = "6"
+toml = "0.8"
+sysinfo = { version = "0.37", default-features = false, features = ["system"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["full"] }
+tempfile = "3"
+wiremock = "0.6"
