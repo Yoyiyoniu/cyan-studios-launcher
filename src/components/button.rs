@@ -1,34 +1,35 @@
-//! Botones con la paleta de Cyan Studios.
+//! Botones del lanzador.
 
 use std::rc::Rc;
 
 use gpui::{
-    App, ClickEvent, FontWeight, IntoElement, RenderOnce, SharedString, Window, div, prelude::*,
-    px, rgba,
+    App, BoxShadow, ClickEvent, FontWeight, IntoElement, RenderOnce, SharedString, Window, div,
+    prelude::*, px, rgba,
 };
 
-use crate::components::pulsing_dot;
+use crate::components::icon::icon;
 use crate::theme;
 
 type ClickHandler = Rc<dyn Fn(&ClickEvent, &mut Window, &mut App)>;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum ButtonKind {
-    /// Botón grande de "Jugar" (`#1e1e1e`, píldora completa de 68px de alto).
+    /// Botón grande de "Jugar": lo único brillante de la pantalla.
     Primary,
-    /// Acción principal de modales (cian sólido).
+    /// Acción principal de modales.
     Accent,
-    /// Acción secundaria (cristal).
+    /// Acción secundaria sobre cristal.
     Secondary,
-    /// Enlace o acción terciaria.
+    /// Acción terciaria, sin superficie.
     Ghost,
-    /// Opción de un grupo excluyente.
+    /// Opción de un grupo excluyente; reparte el ancho del grupo.
     Choice,
 }
 
 #[derive(IntoElement)]
 pub struct Button {
     label: SharedString,
+    icon: Option<&'static str>,
     kind: ButtonKind,
     enabled: bool,
     busy: bool,
@@ -40,12 +41,19 @@ impl Button {
     pub fn new(label: impl Into<SharedString>, kind: ButtonKind) -> Self {
         Self {
             label: label.into(),
+            icon: None,
             kind,
             enabled: true,
             busy: false,
             selected: false,
             on_click: None,
         }
+    }
+
+    /// Icono de Lucide delante del texto.
+    pub fn icon(mut self, name: &'static str) -> Self {
+        self.icon = Some(name);
+        self
     }
 
     pub fn enabled(mut self, enabled: bool) -> Self {
@@ -75,87 +83,66 @@ impl Button {
 
 impl RenderOnce for Button {
     fn render(self, _window: &mut Window, _cx: &mut App) -> impl IntoElement {
-        let enabled = self.enabled;
         let kind = self.kind;
-        let busy = self.busy;
-        let label = self.label;
+        // Mientras trabaja, el botón grande se apaga y cede el protagonismo al progreso.
+        let bright = matches!(kind, ButtonKind::Primary | ButtonKind::Accent) && !self.busy;
+        let color = match kind {
+            _ if bright => theme::on_accent(),
+            ButtonKind::Choice if self.selected => theme::accent_hover(),
+            ButtonKind::Ghost => theme::text_muted(),
+            _ => theme::text(),
+        };
 
         let mut root = div()
-            .id(gpui::ElementId::Name(label.clone()))
+            .id(gpui::ElementId::Name(self.label.clone()))
             .flex()
+            .flex_none()
             .items_center()
             .justify_center()
             .gap_2()
+            .h(px(44.))
+            .px_4()
+            .rounded(px(12.))
             .border_1()
-            .border_color(gpui::transparent_black());
+            .border_color(gpui::transparent_black())
+            .font_weight(FontWeight::MEDIUM)
+            .text_size(px(15.))
+            .text_color(color);
 
         root = match kind {
             ButtonKind::Primary => root
-                .h(px(68.))
-                .min_w(px(320.))
-                .px_10()
-                .rounded_full()
-                .bg(theme::button())
-                .border_color(rgba(0x5fe6f255))
-                .shadow_xl()
+                .h(px(64.))
+                .w(px(216.))
+                .gap_3()
                 .font_weight(FontWeight::SEMIBOLD)
-                .text_size(px(24.))
-                .line_height(px(30.))
-                .text_color(theme::text()),
-            ButtonKind::Accent => root
-                .h(px(46.))
-                .px_6()
-                .rounded_full()
-                .bg(theme::cyan())
-                .font_weight(FontWeight::SEMIBOLD)
-                .text_size(px(16.))
-                .text_color(gpui::rgb(0x05222a)),
-            ButtonKind::Secondary => root
-                .h(px(46.))
-                .px_6()
-                .rounded_full()
-                .bg(theme::chip())
-                .border_color(theme::border())
-                .font_weight(FontWeight::SEMIBOLD)
-                .text_size(px(15.))
-                .text_color(theme::text()),
-            ButtonKind::Ghost => root
-                .h(px(40.))
-                .px_4()
-                .rounded_full()
-                .font_weight(FontWeight::SEMIBOLD)
-                .text_size(px(14.))
-                .text_color(theme::cyan()),
-            ButtonKind::Choice => root
-                .h(px(40.))
-                .px_5()
-                .rounded_full()
-                .bg(if self.selected {
-                    theme::chip_active()
-                } else {
-                    theme::chip()
-                })
-                .when(self.selected, |root| root.border_color(theme::cyan()))
-                .text_size(px(15.))
-                .text_color(theme::text()),
+                .text_size(px(20.)),
+            ButtonKind::Choice => root.flex_1().rounded(px(8.)).h(px(40.)),
+            ButtonKind::Accent | ButtonKind::Secondary | ButtonKind::Ghost => root,
+        };
+        root = if bright {
+            root.bg(theme::accent()).shadow(vec![
+                BoxShadow::new(px(0.), px(1.), rgba(0xffffff99).into()).inset(),
+            ])
+        } else {
+            match kind {
+                ButtonKind::Choice if self.selected => {
+                    root.bg(theme::accent_soft()).border_color(theme::accent())
+                }
+                ButtonKind::Ghost | ButtonKind::Choice => root,
+                _ => root.bg(theme::control()).border_color(theme::edge()),
+            }
         };
 
-        if enabled {
-            root = match kind {
-                ButtonKind::Primary => root
-                    .hover(|style| style.bg(theme::button_hover()).border_color(theme::cyan()))
-                    .active(|style| style.opacity(0.88)),
-                ButtonKind::Accent => root
-                    .hover(|style| style.bg(theme::cyan_light()))
-                    .active(|style| style.opacity(0.85)),
-                ButtonKind::Secondary | ButtonKind::Choice => root
-                    .hover(|style| style.bg(theme::chip_active()).border_color(theme::cyan()))
-                    .active(|style| style.opacity(0.85)),
-                ButtonKind::Ghost => root
-                    .hover(|style| style.bg(rgba(0x5fe6f21f)))
-                    .active(|style| style.opacity(0.8)),
-            };
+        if self.enabled {
             root = root
+                .hover(move |style| {
+                    style.bg(if bright {
+                        theme::accent_hover()
+                    } else {
+                        theme::control_hover()
+                    })
+                })
+                .active(|style| style.opacity(0.85))
                 .cursor_pointer()
                 .tab_index(0)
                 .focus_visible(|style| style.border_color(theme::text()));
@@ -163,17 +150,12 @@ impl RenderOnce for Button {
                 root = root.on_click(move |event, window, cx| handler(event, window, cx));
             }
         } else {
-            root = root.opacity(0.55).cursor_default();
-        }
-
-        if busy {
             root = root
-                .child(pulsing_dot("button-busy", theme::cyan_light()))
-                .child(label);
-        } else {
-            root = root.child(label);
+                .cursor_default()
+                .opacity(if self.busy { 0.8 } else { 0.55 });
         }
 
-        root
+        root.children(self.icon.map(|name| icon(name, color)))
+            .child(self.label)
     }
 }

@@ -467,13 +467,6 @@ impl LauncherApp {
             tracing::warn!(%error, url = %info.url, "no se pudo abrir el navegador");
         }
     }
-
-    pub(crate) fn show_progress_panel(&self) -> bool {
-        matches!(
-            self.phase,
-            Phase::PreparingPack | Phase::Launching | Phase::Failed
-        )
-    }
 }
 
 impl Render for LauncherApp {
@@ -482,7 +475,7 @@ impl Render for LauncherApp {
             .relative()
             .size_full()
             .overflow_hidden()
-            .bg(theme::slate())
+            .bg(theme::abyss())
             .font_family(theme::FONT)
             .text_color(theme::text())
             .track_focus(&self.focus_handle)
@@ -496,10 +489,11 @@ impl Render for LauncherApp {
                         .object_fit(gpui::ObjectFit::Cover),
                 ),
             )
+            // Oscurece solo la parte baja, donde van el título y el panel.
             .child(div().absolute().inset_0().bg(linear_gradient(
                 180.,
-                linear_color_stop(rgba(0x041a2255), 0.),
-                linear_color_stop(rgba(0x03141ac4), 1.),
+                linear_color_stop(rgba(0x03141c1a), 0.25),
+                linear_color_stop(rgba(0x03141ce0), 1.),
             )))
             .child(
                 div()
@@ -507,12 +501,10 @@ impl Render for LauncherApp {
                     .size_full()
                     .flex()
                     .flex_col()
+                    .p_6()
                     .child(views::home::render_header(self, cx))
-                    .child(views::home::render_hero(self, cx))
-                    .children(
-                        self.show_progress_panel()
-                            .then(|| views::home::render_progress_panel(self)),
-                    ),
+                    .child(views::home::render_hero(self))
+                    .child(views::home::render_dock(self, cx)),
             )
             .children(views::modals::render_modal(self, cx))
     }

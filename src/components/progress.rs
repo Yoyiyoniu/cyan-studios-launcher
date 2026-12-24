@@ -1,56 +1,58 @@
-//! Barra de progreso con estado determinado e indeterminado.
+//! Progreso que se coloca bloque a bloque.
 
 use std::time::Duration;
 
-use gpui::{
-    Animation, AnimationExt, IntoElement, div, linear_color_stop, linear_gradient, prelude::*, px,
-    relative, rgba,
-};
+use gpui::{Animation, AnimationExt, AnyElement, Div, IntoElement, div, prelude::*, px};
 
 use crate::theme;
 
-/// Barra redondeada; `fraction = None` muestra un segmento animado.
-pub fn progress_bar(id: &'static str, fraction: Option<f32>) -> impl IntoElement {
-    let track = div()
-        .relative()
-        .w_full()
-        .h(px(8.))
-        .rounded_full()
-        .bg(rgba(0xffffff1f))
-        .overflow_hidden();
+const BLOCKS: u8 = 48;
+/// Bloques encendidos del tramo que recorre la fila cuando no se sabe el total.
+const SWEEP: f32 = 10.;
 
-    let gradient = linear_gradient(
-        90.,
-        linear_color_stop(theme::cyan(), 0.),
-        linear_color_stop(theme::cyan_light(), 1.),
-    );
-
+/// Fila de bloques; `fraction = None` muestra un tramo en movimiento.
+pub fn progress_blocks(id: &'static str, fraction: Option<f32>) -> AnyElement {
+    let row = div().flex().w_full().gap(px(3.));
     match fraction {
         Some(value) => {
-            let width = value.clamp(0., 1.);
-            track.child(
-                div()
-                    .h_full()
-                    .w(relative(width))
-                    .rounded_full()
-                    .bg(gradient),
-            )
+            let placed = value.clamp(0., 1.) * f32::from(BLOCKS);
+            row.children(blocks(move |index| placed - index))
+                .into_any_element()
         }
-        None => track.child(
-            div()
-                .absolute()
-                .top_0()
-                .h_full()
-                .w(relative(0.32))
-                .rounded_full()
-                .bg(gradient)
-                .with_animation(
-                    id,
-                    Animation::new(Duration::from_millis(1300))
-                        .repeat()
-                        .with_easing(gpui::linear),
-                    |element, delta| element.left(relative(delta * 0.72)),
-                ),
-        ),
+        None => row
+            .with_animation(
+                id,
+                Animation::new(Duration::from_millis(1800)).repeat(),
+                |row, delta| {
+                    let head = delta * (f32::from(BLOCKS) + SWEEP);
+                    row.children(blocks(move |index| {
+                        let behind = head - index;
+                        if behind > SWEEP {
+                            0.
+                        } else {
+                            behind.min(1.) * (1. - behind / SWEEP)
+                        }
+                    }))
+                },
+            )
+            .into_any_element(),
     }
+}
+
+/// `light` da la intensidad de cada bloque; se limita a 0..1.
+fn blocks(light: impl Fn(f32) -> f32) -> impl Iterator<Item = Div> {
+    (0..BLOCKS).map(move |index| {
+        div()
+            .flex_1()
+            .h(px(10.))
+            .rounded(px(2.))
+            .bg(theme::well())
+            .child(
+                div()
+                    .size_full()
+                    .rounded(px(2.))
+                    .bg(theme::accent())
+                    .opacity(light(f32::from(index)).clamp(0., 1.)),
+            )
+    })
 }

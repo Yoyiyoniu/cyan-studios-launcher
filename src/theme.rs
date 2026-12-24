@@ -1,4 +1,4 @@
-//! Paleta y tipografía derivadas de Cyan Studios Launcher (CSL).
+//! Paleta y tipografía: la luz de la superficie sobre un fondo marino profundo.
 
 use gpui::{Hsla, rgb, rgba};
 
@@ -6,90 +6,75 @@ pub const FONT: &str = "K2D";
 
 /// Texto principal.
 pub fn text() -> Hsla {
-    rgba(0xffffffff).into()
+    rgb(0xf1fbfc).into()
 }
 
 /// Texto secundario.
 pub fn text_muted() -> Hsla {
-    rgba(0xd6eef2c4).into()
+    rgb(0xb8d3da).into()
 }
 
-/// Cian característico de CSL.
-pub fn cyan() -> Hsla {
-    rgb(0x5fe6f2).into()
+/// Texto sobre el acento.
+pub fn on_accent() -> Hsla {
+    rgb(0x04222b).into()
 }
 
-/// Cian claro para brillos y degradados.
-pub fn cyan_light() -> Hsla {
-    rgb(0xa9f4fa).into()
+/// Fondo base, visible solo mientras carga la imagen.
+pub fn abyss() -> Hsla {
+    rgb(0x04141c).into()
 }
 
-/// Borde translúcido con tinte cian.
-pub fn border() -> Hsla {
-    rgba(0x8eeaf44d).into()
+/// Luz de la superficie: acción principal, selección y progreso.
+pub fn accent() -> Hsla {
+    rgb(0x72e8ea).into()
 }
 
-/// Borde tenue para separadores.
-pub fn border_faint() -> Hsla {
-    rgba(0xffffff1f).into()
+/// Acento al pasar el ratón.
+pub fn accent_hover() -> Hsla {
+    rgb(0xa4f3f1).into()
 }
 
-/// Fondo base (darkslategrey de CSL).
-pub fn slate() -> Hsla {
-    rgb(0x2f4f4f).into()
+/// Selección translúcida.
+pub fn accent_soft() -> Hsla {
+    rgba(0x72e8ea33).into()
 }
 
-/// Barra de navegación `rgba(24, 126, 149, 0.5)`.
-pub fn nav() -> Hsla {
-    rgba(0x187e9580).into()
-}
-
-/// Panel de progreso translúcido.
-pub fn panel() -> Hsla {
-    rgba(0x08191fe6).into()
-}
-
-/// Superficie de modales.
-pub fn modal() -> Hsla {
-    rgba(0x0a1b22fa).into()
-}
-
-/// Superficie del código de Microsoft.
-pub fn field() -> Hsla {
-    rgba(0xffffff12).into()
-}
-
-/// Botón principal `#1e1e1e` de CSL.
-pub fn button() -> Hsla {
-    rgb(0x1e1e1e).into()
-}
-
-/// Hover del botón principal.
-pub fn button_hover() -> Hsla {
-    rgb(0x2a2a2a).into()
-}
-
-/// Fondo de chips y botones secundarios.
-pub fn chip() -> Hsla {
+/// Relleno de controles sobre el cristal.
+pub fn control() -> Hsla {
     rgba(0xffffff14).into()
 }
 
-/// Fondo de chip activo.
-pub fn chip_active() -> Hsla {
-    rgba(0x5fe6f22e).into()
+/// Relleno de controles al pasar el ratón.
+pub fn control_hover() -> Hsla {
+    rgba(0xffffff26).into()
 }
 
-/// Velo oscuro sobre el fondo.
+/// Hueco hundido en el cristal: carriles y casillas.
+pub fn well() -> Hsla {
+    rgba(0x02101780).into()
+}
+
+/// Canto del cristal.
+pub fn edge() -> Hsla {
+    rgba(0xd8f6fa33).into()
+}
+
+/// Velo sobre la escena cuando hay un diálogo.
 pub fn scrim() -> Hsla {
-    rgba(0x020a0ee0).into()
+    rgba(0x020c1299).into()
 }
 
-/// Texto de error.
+/// Listo; verde de las algas.
+pub fn success() -> Hsla {
+    rgb(0x8fe3a8).into()
+}
+
+/// Error; coral.
 pub fn danger() -> Hsla {
-    rgb(0xff9c94).into()
+    rgb(0xff9a90).into()
 }
 
-/// Aviso (llavero, configuración).
+/// Aviso; arena.
 pub fn warning() -> Hsla {
-    rgb(0xffd68a).into()
+    rgb(0xffd394).into()
 }
