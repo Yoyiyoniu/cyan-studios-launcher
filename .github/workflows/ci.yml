@@ -28,11 +28,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: ubuntu-22.04 # glibc antigua: el AppImage funciona en más distribuciones
-            package: scripts/appimage.sh
-          - os: windows-latest
-            package: cargo packager --release --formats nsis
+        os:
+          - ubuntu-22.04 # glibc antigua: el AppImage funciona en más distribuciones
+          - windows-latest
+          - macos-latest
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -48,15 +47,31 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
-      - name: Empaquetar
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Ejecutable de Linux
+        if: runner.os == 'Linux'
         run: |
           cargo install cargo-packager --version 0.11.8 --locked
-          ${{ matrix.package }}
+          scripts/appimage.sh
+      - name: Ejecutable de Windows
+        if: runner.os == 'Windows'
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static # sin esto el .exe pide Visual C++ Redistributable
+        run: |
+          cargo build --release --locked
+          mkdir dist
+          cp target/release/cyan-studios-launcher.exe dist/
+      - name: Ejecutable de macOS
+        if: runner.os == 'macOS'
+        # En un .tar.gz porque los artefactos de GitHub pierden el permiso de ejecución.
+        run: |
+          cargo build --release --locked
+          mkdir dist
+          tar -czf dist/cyan-studios-launcher-macos-arm64.tar.gz -C target/release cyan-studios-launcher
       - uses: actions/upload-artifact@v4
-        if: startsWith(github.ref, 'refs/tags/v')
         with:
           name: launcher-${{ runner.os }}
+          if-no-files-found: error
           path: |
             dist/*.AppImage
             dist/*.exe
+            dist/*.tar.gz

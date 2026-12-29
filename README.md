@@ -1,6 +1,6 @@
 # Cyan Studios Launcher
 
-Lanzador nativo de Minecraft (Fabric) para Windows y Linux, escrito en Rust con GPUI. Descarga
+Lanzador nativo de Minecraft (Fabric) para Windows, Linux y macOS, escrito en Rust con GPUI. Descarga
 un `.mrpack` de Cloudflare R2, lo instala y abre el juego.
 
 - `src/`: interfaz
@@ -48,16 +48,20 @@ npm --prefix functions/pack-gate test
 `CYAN_LAUNCHER_HOME=/ruta` guarda los datos en otra carpeta. En Ubuntu hacen falta
 `libdbus-1-dev libfontconfig-dev libwayland-dev libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev`.
 
-## Instaladores
+## Ejecutables
 
 ```sh
-cargo install cargo-packager --locked
-scripts/appimage.sh                       # Linux
-cargo packager --release --formats nsis   # Windows
+cargo install cargo-packager --locked && scripts/appimage.sh   # Linux, en dist/
+cargo build --release                                          # Windows y macOS, en target/release/
 ```
 
-El resultado queda en `dist/`. El AppImage se ejecuta sin instalar nada:
+El AppImage se ejecuta sin instalar nada:
 `chmod +x` y doble clic. Para repartirlo usa el que genera GitHub: uno compilado en una distribución
 reciente no arranca en otras más antiguas.
 
-En GitHub se generan al subir una etiqueta `v*`.
+GitHub Actions genera los tres en cada ejecución del CI; se descargan en «Artifacts», al final de la
+página de la ejecución. No están firmados:
+
+- Windows: si SmartScreen avisa, «Más información» → «Ejecutar de todas formas».
+- macOS (solo Apple Silicon): descomprime el `.tar.gz` y, en la terminal, ejecuta
+  `xattr -d com.apple.quarantine cyan-studios-launcher` y luego `./cyan-studios-launcher`.
