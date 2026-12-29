@@ -159,17 +159,14 @@ pub async fn launch_game(
     version.runtime_dir = pack.instance_dir.clone();
     version.java_dirs = paths.java_dir();
 
-    let xmx = format!("{}M", settings.ram_mb);
-    let xms = format!("{}M", settings.ram_mb.clamp(256, 1024));
-
-    let mut arguments = version
+    let mut jvm = version
         .launch(&account.profile, JavaDistribution::Temurin)
         .with_event_bus(&bus)
-        .with_jvm_options()
-        .set("Xmx", xmx)
-        .set("Xms", xms)
-        .done()
-        .with_arguments();
+        .with_jvm_options();
+    for (name, value) in jvm_options(settings, &pack.instance_dir) {
+        jvm = jvm.set(name, value);
+    }
+    let mut arguments = jvm.done().with_arguments();
     for (name, value) in settings.game_arguments() {
         arguments = arguments.set(name, value);
     }
@@ -179,6 +176,18 @@ pub async fn launch_game(
         .map_err(|error| LauncherError::Launch(error.to_string()))?;
 
     Ok(())
+}
+
+fn jvm_options(settings: &Settings, instance_dir: &Path) -> Vec<(&'static str, String)> {
+    vec![
+        ("Xmx", format!("{}M", settings.ram_mb)),
+        ("Xms", format!("{}M", settings.ram_mb.clamp(256, 1024))),
+        // Minecraft 26 busca en `natives/java`, pero Lighty extrae las librerías en `natives`.
+        (
+            "Djava.library.path",
+            instance_dir.join("natives").display().to_string(),
+        ),
+    ]
 }
 
 async fn forward_events(
@@ -299,6 +308,13 @@ mod tests {
         let raw = r#"Invalid response from server: { "errorMessage" : "Invalid app registration, see https://aka.ms/AppRegInfo" }"#;
         assert!(auth_error(raw).to_string().contains("Mojang"));
         assert!(auth_error("otro fallo").to_string().contains("otro fallo"));
+    }
+
+    #[test]
+    fn java_looks_for_natives_where_lighty_extracts_them() {
+        let options = jvm_options(&Settings::default(), Path::new("instancia"));
+        let natives = Path::new("instancia").join("natives").display().to_string();
+        assert!(options.contains(&("Djava.library.path", natives)));
     }
 
     async fn forwarded(capacity: usize, events: Vec<Event>) -> Vec<UiEvent> {
