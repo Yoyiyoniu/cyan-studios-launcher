@@ -15,7 +15,9 @@ use tokio::sync::mpsc::UnboundedSender;
 use crate::error::{LauncherError, Result};
 use crate::pack::InstalledPack;
 use crate::progress::{CoreEvent as UiEvent, EventSink, ProgressTracker};
-use crate::settings::{LauncherConfig, LauncherPaths, load_refresh_token, save_refresh_token};
+use crate::settings::{
+    LauncherConfig, LauncherPaths, Settings, load_refresh_token, save_refresh_token,
+};
 
 const APP_STATE_NAME: &str = "CyanStudiosLauncher";
 const RESTORE_TIMEOUT: Duration = Duration::from_secs(20);
@@ -133,7 +135,7 @@ pub async fn launch_game(
     paths: &LauncherPaths,
     pack: &InstalledPack,
     account: &Account,
-    ram_mb: u32,
+    settings: &Settings,
     events: UnboundedSender<UiEvent>,
 ) -> Result<()> {
     init_lighty()?;
@@ -157,21 +159,24 @@ pub async fn launch_game(
     version.runtime_dir = pack.instance_dir.clone();
     version.java_dirs = paths.java_dir();
 
-    let xmx = format!("{ram_mb}M");
-    let xms = format!("{}M", ram_mb.clamp(256, 1024));
+    let xmx = format!("{}M", settings.ram_mb);
+    let xms = format!("{}M", settings.ram_mb.clamp(256, 1024));
 
-    Box::pin(
-        version
-            .launch(&account.profile, JavaDistribution::Temurin)
-            .with_event_bus(&bus)
-            .with_jvm_options()
-            .set("Xmx", xmx)
-            .set("Xms", xms)
-            .done()
-            .run(),
-    )
-    .await
-    .map_err(|error| LauncherError::Launch(error.to_string()))?;
+    let mut arguments = version
+        .launch(&account.profile, JavaDistribution::Temurin)
+        .with_event_bus(&bus)
+        .with_jvm_options()
+        .set("Xmx", xmx)
+        .set("Xms", xms)
+        .done()
+        .with_arguments();
+    for (name, value) in settings.game_arguments() {
+        arguments = arguments.set(name, value);
+    }
+
+    Box::pin(arguments.done().run())
+        .await
+        .map_err(|error| LauncherError::Launch(error.to_string()))?;
 
     Ok(())
 }

@@ -65,31 +65,51 @@ impl LauncherPaths {
         self.data_dir.join("java")
     }
 
+    pub fn logs_dir(&self) -> PathBuf {
+        self.data_dir.join("logs")
+    }
+
     pub fn log_file(&self) -> PathBuf {
-        self.data_dir.join("logs").join("latest.log")
+        self.logs_dir().join("latest.log")
     }
 }
 
 /// Ajustes no secretos del usuario.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Settings {
-    #[serde(default = "default_ram_mb")]
     pub ram_mb: u32,
-}
-
-fn default_ram_mb() -> u32 {
-    4096
+    /// Ancho y alto de la ventana de Minecraft; `None` deja el tamaño que decida el juego.
+    pub resolution: Option<(u32, u32)>,
+    pub fullscreen: bool,
+    pub minimize_on_play: bool,
 }
 
 impl Default for Settings {
     fn default() -> Self {
         Self {
-            ram_mb: default_ram_mb(),
+            ram_mb: 4096,
+            resolution: None,
+            fullscreen: false,
+            minimize_on_play: false,
         }
     }
 }
 
 impl Settings {
+    /// Argumentos de Minecraft para la ventana del juego; los que no llevan valor van vacíos.
+    pub(crate) fn game_arguments(&self) -> Vec<(&'static str, String)> {
+        let mut arguments = Vec::new();
+        if let Some((width, height)) = self.resolution {
+            arguments.push(("width", width.to_string()));
+            arguments.push(("height", height.to_string()));
+        }
+        if self.fullscreen {
+            arguments.push(("fullscreen", String::new()));
+        }
+        arguments
+    }
+
     pub fn load(paths: &LauncherPaths) -> Self {
         let path = paths.settings_file();
         std::fs::read_to_string(path)
@@ -224,9 +244,42 @@ mod tests {
     fn settings_roundtrip() {
         let dir = tempfile::tempdir().unwrap();
         let paths = LauncherPaths::from_root(dir.path());
-        let settings = Settings { ram_mb: 8192 };
-        settings.save(&paths).unwrap();
-        assert_eq!(Settings::load(&paths).ram_mb, 8192);
+        for resolution in [None, Some((1920, 1080))] {
+            let settings = Settings {
+                ram_mb: 8192,
+                resolution,
+                fullscreen: true,
+                minimize_on_play: true,
+            };
+            settings.save(&paths).unwrap();
+            assert_eq!(Settings::load(&paths), settings);
+        }
+    }
+
+    #[test]
+    fn settings_from_older_versions_keep_their_values() {
+        let dir = tempfile::tempdir().unwrap();
+        let paths = LauncherPaths::from_root(dir.path());
+        std::fs::create_dir_all(&paths.config_dir).unwrap();
+        std::fs::write(paths.settings_file(), "ram_mb = 8192\n").unwrap();
+        let expected = Settings {
+            ram_mb: 8192,
+            ..Settings::default()
+        };
+        assert_eq!(Settings::load(&paths), expected);
+    }
+
+    #[test]
+    fn window_settings_become_minecraft_arguments() {
+        assert_eq!(Settings::default().game_arguments(), []);
+        let settings = Settings {
+            resolution: Some((1920, 1080)),
+            fullscreen: true,
+            ..Settings::default()
+        };
+        let expected = [("width", "1920"), ("height", "1080"), ("fullscreen", "")]
+            .map(|(name, value)| (name, value.to_string()));
+        assert_eq!(settings.game_arguments(), expected);
     }
 
     #[test]
