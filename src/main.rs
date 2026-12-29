@@ -6,6 +6,7 @@ mod app;
 mod assets;
 mod avatar;
 mod components;
+mod phrases;
 mod runtime;
 mod theme;
 mod views;

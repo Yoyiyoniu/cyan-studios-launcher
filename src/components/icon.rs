@@ -1,12 +1,8 @@
-//! Iconos de Lucide (licencia ISC, en `assets/icons/LICENSE-lucide.txt`).
+//! Iconos de «Ore UI Icon Pack», de `LOLCATpl` (licencia MIT, en `assets/icons/LICENSE-ore-ui-icons.txt`).
 
-use gpui::{Hsla, Styled, Svg, px, svg};
+use gpui::{Img, Styled, img, px};
 
-/// Icono de 18px; `name` es el archivo de `assets/icons` sin extensión.
-pub fn icon(name: &str, color: Hsla) -> Svg {
-    svg()
-        .path(format!("icons/{name}.svg"))
-        .size(px(18.))
-        .flex_none()
-        .text_color(color)
+/// Icono de 24px; `name` es el archivo de `assets/icons` sin extensión.
+pub fn icon(name: &str) -> Img {
+    img(format!("icons/{name}.png")).size(px(24.)).flex_none()
 }

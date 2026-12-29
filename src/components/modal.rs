@@ -2,7 +2,6 @@
 
 use gpui::{Div, div, prelude::*, px};
 
-use crate::components::glass::glass;
 use crate::theme;
 
 /// Velo que cubre la ventana y centra el contenido.
@@ -17,25 +16,32 @@ pub fn backdrop() -> Div {
         .occlude()
 }
 
-/// Tarjeta del modal.
+/// Ventana del modal.
 pub fn card() -> Div {
-    glass(24.).w(px(480.)).flex().flex_col().gap_6().p_8()
+    div()
+        .w(px(840.))
+        .flex()
+        .flex_col()
+        .gap_4()
+        .p_4()
+        .bg(theme::window())
+        .border_2()
+        .border_color(theme::control_edge())
 }
 
 /// Título del modal.
 pub fn title(text: impl Into<String>) -> Div {
     div()
-        .text_size(px(28.))
-        .line_height(px(32.))
-        .font_weight(gpui::FontWeight::MEDIUM)
+        .text_size(theme::TEXT_BODY)
+        .line_height(px(24.))
         .child(text.into())
 }
 
 /// Texto descriptivo.
 pub fn description(text: impl Into<String>) -> Div {
     div()
-        .text_size(px(15.))
-        .line_height(px(22.))
+        .text_size(theme::TEXT_SMALL)
+        .line_height(px(20.))
         .text_color(theme::text_muted())
         .child(text.into())
 }

@@ -9,7 +9,8 @@ use std::time::Duration;
 use gpui::Image;
 use launcher_core::engine::{Account, authenticate_microsoft, launch_game, restore_session};
 use launcher_core::{
-    CoreEvent, EventSink, InstalledPack, LauncherConfig, LauncherError, LauncherPaths, prepare_pack,
+    CoreEvent, EventSink, InstalledPack, LauncherConfig, LauncherError, LauncherPaths, Settings,
+    prepare_pack,
 };
 use tokio::runtime::Runtime;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
@@ -143,14 +144,14 @@ impl CoreRuntime {
     ///
     /// El reenviador de eventos sigue vivo mientras el juego se ejecuta para
     /// entregar `GameExited` a la UI.
-    pub fn launch(&self, job: u64, pack: InstalledPack, account: Account, ram_mb: u32) {
+    pub fn launch(&self, job: u64, pack: InstalledPack, account: Account, settings: Settings) {
         let (core_tx, core_rx) = unbounded_channel::<CoreEvent>();
         let paths = self.paths.clone();
         let tx = self.tx.clone();
 
         self.runtime.spawn(async move {
             let _forwarder = spawn_forwarder(job, core_rx, tx.clone());
-            let result = Box::pin(launch_game(&paths, &pack, &account, ram_mb, core_tx)).await;
+            let result = Box::pin(launch_game(&paths, &pack, &account, &settings, core_tx)).await;
             let _ = tx.send(RuntimeMessage {
                 job,
                 message: JobMessage::LaunchFinished(result),
