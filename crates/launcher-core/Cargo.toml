@@ -26,7 +26,7 @@ zip = { version = "2", default-features = false, features = ["deflate"] }
 futures-util = "0.3"
 url = "2"
 # Sin backends explícitos, keyring 3 usa un almacén en memoria que no persiste nada.
-keyring = { version = "3", features = ["windows-native", "sync-secret-service", "crypto-rust"] }
+keyring = { version = "3", features = ["windows-native", "apple-native", "sync-secret-service", "crypto-rust"] }
 secrecy = "0.10"
 directories = "6"
 toml = "0.8"
